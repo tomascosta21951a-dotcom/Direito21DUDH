@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🗳️ Sistema de Votação</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream:   #fffdf0;
+      --amber:   #f59e0b;
+      --amber-d: #d97706;
+      --amber-l: #fef3c7;
+      --amber-xl:#fffbeb;
+      --gold:    #fbbf24;
+      --white:   #ffffff;
+      --ink:     #1c1917;
+      --muted:   #78716c;
+      --border:  rgba(245,158,11,0.25);
+      --shadow:  rgba(245,158,11,0.18);
+      --blue:    #3b82f6;
+      --blue-l:  #dbeafe;
+      --green:   #16a34a;
+      --green-l: #dcfce7;
+      --red:     #dc2626;
+      --red-l:   #fee2e2;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, #fff8d6 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 90%, #fffde7 0%, transparent 60%),
+        linear-gradient(160deg, #fffdf0 0%, #fffbeb 50%, #ffffff 100%);
+      min-height: 100vh;
+      color: var(--ink);
+    }
+
+    /* ─── NOISE OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; position: relative; z-index: 1; }
+
+    /* ─── HEADER ─── */
+    .site-header {
+      text-align: center;
+      padding: 48px 0 30px;
+    }
+    .site-header .crown { font-size: 2.8rem; line-height: 1; }
+    .site-header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 900;
+      color: var(--amber-d);
+      letter-spacing: -1px;
+      margin-top: 8px;
+      line-height: 1.1;
+    }
+    .site-header p { color: var(--muted); margin-top: 6px; font-size: 0.9rem; }
+
+    /* ─── CARD ─── */
+    .card {
+      background: rgba(255,255,255,0.92);
+      border-radius: 20px;
+      padding: 32px;
+      margin: 18px 0;
+      box-shadow: 0 4px 32px var(--shadow), 0 0 0 1.5px var(--border);
+      backdrop-filter: blur(6px);
+    }
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--amber-d);
+      margin-bottom: 20px;
+    }
+
+    /* ─── TYPOGRAPHY ─── */
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin: 14px 0 5px;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 13px 16px;
+      border: 2px solid #fde68a;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: 'DM Sans', sans-serif;
+      background: #fffdf5;
+      color: var(--ink);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(245,158,11,.14);
+      background: #fff;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.93rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s, background .15s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--amber) 0%, var(--gold) 100%);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(245,158,11,.35);
+    }
+    .btn-gold:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(245,158,11,.5); transform: translateY(-2px); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--amber-d);
+      border: 2px solid var(--amber);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--amber-l); }
+
+    .btn-green {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(22,163,74,.3);
+    }
+    .btn-green:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(22,163,74,.45); transform: translateY(-2px); }
+
+    .btn-red {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(220,38,38,.28);
+    }
+    .btn-red:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(220,38,38,.4); transform: translateY(-2px); }
+
+    .btn-sm { padding: 8px 14px; font-size: 0.83rem; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+    /* ─── ROLE SELECT ─── */
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0; }
+    .role-card {
+      background: linear-gradient(135deg, #fffdf0, #fffbeb);
+      border: 2.5px solid #fde68a;
+      border-radius: 18px;
+      padding: 36px 20px;
+      cursor: pointer;
+      text-align: center;
+      transition: all .25s;
+    }
+    .role-card:hover { border-color: var(--amber); transform: translateY(-6px); box-shadow: 0 12px 32px var(--shadow); }
+    .role-card .r-icon { font-size: 3.4rem; line-height: 1; margin-bottom: 12px; }
+    .role-card .r-label { font-family:'Playfair Display',serif; font-size: 1.2rem; font-weight: 700; color: var(--amber-d); }
+    .role-card .r-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    /* ─── ALERT ─── */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin: 8px 0;
+    }
+    .alert-ok   { background: var(--green-l); color: #14532d; border: 1.5px solid #86efac; }
+    .alert-err  { background: var(--red-l);   color: #7f1d1d; border: 1.5px solid #fca5a5; }
+    .alert-info { background: var(--amber-l); color: #78350f; border: 1.5px solid #fcd34d; }
+
+    /* ─── BADGE ─── */
+    .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+    }
+    .badge-wait  { background: var(--amber-l); color: #92400e; }
+    .badge-vote  { background: var(--green-l); color: #14532d; }
+    .badge-done  { background: var(--red-l);   color: #7f1d1d; }
+    .badge-end   { background: #e0e7ff;        color: #3730a3; }
+
+    /* ─── VOTE OPTION ─── */
+    .vote-opt {
+      background: linear-gradient(135deg, #fffdf0, #fff);
+      border: 3px solid #fde68a;
+      border-radius: 16px;
+      padding: 24px 20px;
+      margin: 10px 0;
+      cursor: pointer;
+      transition: all .22s;
+      position: relative;
+      overflow: hidden;
+    }
+    .vote-opt::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(245,158,11,.08), transparent);
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .vote-opt:hover:not(.voted):not(.disabled-v) { border-color: var(--amber); transform: scale(1.02); box-shadow: 0 8px 24px var(--shadow); }
+    .vote-opt:hover:not(.voted):not(.disabled-v)::after { opacity: 1; }
+    .vote-opt.disabled-v { cursor: default; }
+    .vote-opt.chosen-a {
+      background: linear-gradient(135deg, var(--amber) 0%, var(--gold) 100%);
+      border-color: var(--amber-d);
+      color: #fff;
+    }
+    .vote-opt.chosen-b {
+      background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+      border-color: #2563eb;
+      color: #fff;
+    }
+    .opt-letter {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      opacity: .7;
+      margin-bottom: 5px;
+    }
+    .opt-text { font-size: 1.15rem; font-weight: 700; }
+    .vs-divider { text-align:center; color:#e5e7eb; font-weight:800; font-size:1rem; padding: 4px 0; }
+
+    /* ─── PROGRESS BARS ─── */
+    .prog-wrap {
+      background: #fef3c7;
+      border-radius: 8px;
+      height: 36px;
+      overflow: hidden;
+      border: 1.5px solid #fde68a;
+      margin: 8px 0;
+    }
+    .prog-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--amber), var(--gold));
+      display: flex;
+      align-items: center;
+      padding-left: 12px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      transition: width 1s cubic-bezier(.4,0,.2,1);
+      min-width: 0;
+    }
+    .prog-bar.bar-b { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+
+    .result-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .pct-num { font-family:'Playfair Display',serif; font-size: 2rem; font-weight: 900; color: var(--amber-d); }
+    .pct-num.blue { color: #2563eb; }
+
+    /* ─── WINNER BANNER ─── */
+    .winner-banner {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 18px 24px;
+      text-align: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--amber-d);
+      margin-top: 18px;
+      animation: popIn .5s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn {
+      from { opacity:0; transform: scale(.8); }
+      to   { opacity:1; transform: scale(1); }
+    }
+
+    /* ─── COUNTDOWN ─── */
+    .countdown-screen {
+      text-align: center;
+      padding: 70px 30px;
+    }
+    .countdown-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 9rem;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--amber);
+      text-shadow: 0 4px 30px rgba(245,158,11,.4);
+      animation: countPulse .9s ease-in-out infinite alternate;
+    }
+    @keyframes countPulse {
+      from { transform: scale(.93); opacity: .85; }
+      to   { transform: scale(1.07); opacity: 1; }
+    }
+    .countdown-label {
+      font-size: 1.1rem;
+      color: var(--muted);
+      margin-top: 16px;
+      font-weight: 500;
+    }
+
+    /* ─── SPINNER ─── */
+    .spinner {
+      width: 44px; height: 44px;
+      border: 5px solid #fde68a;
+      border-top-color: var(--amber);
+      border-radius: 50%;
+      animation: spin .85s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── SUGGESTIONS ─── */
+    .sugg-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      background: #fffdf5;
+      border: 1.5px solid #fde68a;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 7px 0;
+      font-size: 0.93rem;
+    }
+    .sugg-time { color: #a8a29e; font-size: 0.78rem; flex-shrink: 0; margin-top: 2px; }
+
+    /* ─── ADMIN HEADER ─── */
+    .admin-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1.5px solid var(--amber-l);
+    }
+    .admin-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--amber-d);
+    }
+    .admin-sub { font-size: 0.83rem; color: var(--muted); margin-top: 2px; }
+
+    /* ─── RESULTS ANIM ─── */
+    .fade-up { animation: fadeUp .6s ease both; }
+    @keyframes fadeUp {
+      from { opacity:0; transform: translateY(28px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    /* ─── DIVIDER ─── */
+    .sep { height: 1.5px; background: linear-gradient(90deg, transparent, #fde68a, transparent); margin: 20px 0; }
+
+    /* ─── SESSION INFO ─── */
+    .sess-info { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 14px; }
+    .sess-info code { background: var(--amber-l); padding: 2px 7px; border-radius: 6px; font-size: 0.77rem; color: var(--amber-d); }
+
+    /* ─── VOTER WAIT ─── */
+    .wait-screen { text-align: center; padding: 50px 20px; }
+    .wait-screen h3 { font-family:'Playfair Display',serif; font-size:1.5rem; color: var(--amber-d); margin-top:10px; }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 480px) {
+      .role-grid { grid-template-columns: 1fr; }
+      .card { padding: 22px 18px; }
+      .countdown-num { font-size: 7rem; }
+      .admin-top { flex-direction: column; }
+    }
+
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-12px); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <!-- 3 pontinhos fixo no canto superior direito — acesso admin discreto -->
+  <button id="dots-btn" onclick="toggleDotsMenu()" title="Opções"
+    style="position:fixed;top:16px;right:18px;z-index:9999;
+           background:transparent;border:none;cursor:pointer;
+           font-size:1.6rem;color:rgba(212,185,106,0.45);
+           padding:6px 10px;letter-spacing:3px;line-height:1;
+           border-radius:10px;transition:color .25s, background .2s;
+           font-weight:900;user-select:none;"
+    onmouseover="this.style.color='#d97706';this.style.background='rgba(254,243,199,0.8)'"
+    onmouseout="this.style.color='rgba(212,185,106,0.45)';this.style.background='transparent'">···</button>
+
+  <div id="dots-menu" style="display:none;position:fixed;top:54px;right:14px;z-index:9998;
+       background:#fff;border:2px solid #fde68a;border-radius:16px;
+       box-shadow:0 10px 36px rgba(245,158,11,.22);padding:10px 8px;min-width:210px;">
+    <button onclick="showAdminLogin()" style="display:flex;align-items:center;gap:10px;width:100%;
+           background:transparent;border:none;cursor:pointer;padding:11px 16px;border-radius:10px;
+           font-family:'DM Sans',sans-serif;font-size:0.95rem;font-weight:700;color:#92400e;
+           transition:background .15s;text-align:left;"
+      onmouseover="this.style.background='#fef3c7'"
+      onmouseout="this.style.background='transparent'">
+      <span style="font-size:1.3rem;">👑</span> Entrar como Admin
+    </button>
+    <div id="dots-msg"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="crown">🗳️</div>
+    <h1>Sistema de Votação</h1>
+  </header>
+  <div id="app"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   CONFIG
+═══════════════════════════════════════ */
+const MASTER_KEY  = '$2a$10$ZSOt.I/bSrDUQutkrLhMM.bhZUFSiH2LBbKM0WabgTjkTtKaeUKIa';
+const ADMIN_PASS  = 'Palavrapasse123-Direito21deVoto';
+const JBIN        = 'https://api.jsonbin.io/v3/b';
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let binId        = localStorage.getItem('vBinId');
+let isAdmin      = false;
+let adminName    = '';
+let appState     = null;
+let pollTimer    = null;
+let countTimer   = null;
+let counting     = false;
+let prevStatus   = null;
+let pendingVote  = null; // opção selecionada mas ainda não confirmada
+
+// Vote state is tied to binId + round so it resets every new voting round
+// We don't know the round yet (need to fetch), so we store "binId:round" as the key
+const _storedVoteKey = localStorage.getItem('vVotedKey');
+let hasVoted = false;
+let votedFor = null;
+// Will be confirmed after fetching appState in enterVoter()
+
+const DEFAULT = {
+  prompts: ['', ''],
+  votes: { A: 0, B: 0 },
+  suggestions: [],
+  status: 'waiting',
+  adminName: '',
+  finishedAt: null,
+  round: 1
+};
+
+/* ═══════════════════════════════════════
+   API HELPERS
+═══════════════════════════════════════ */
+async function createBin() {
+  try {
+    const r = await fetch(JBIN, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Master-Key': MASTER_KEY,
+        'X-Bin-Name': 'Voting-' + Date.now(),
+        'X-Bin-Private': 'false'
+      },
+      body: JSON.stringify({ ...DEFAULT })
+    });
+    const d = await r.json();
+    if (d?.metadata?.id) {
+      binId = d.metadata.id;
+      localStorage.setItem('vBinId', binId);
+      return true;
+    }
+    return false;
+  } catch { return false; }
+}
+
+async function readBin() {
+  if (!binId) return null;
+  try {
+    const r = await fetch(`${JBIN}/${binId}/latest`, {
+      headers: { 'X-Master-Key': MASTER_KEY }
+    });
+    const d = await r.json();
+    return d?.record || null;
+  } catch { return null; }
+}
+
+async function writeBin(data) {
+  if (!binId) return false;
+  try {
+    const r = await fetch(`${JBIN}/${binId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Master-Key': MASTER_KEY
+      },
+      body: JSON.stringify(data)
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
+/* ═══════════════════════════════════════
+   UTILS
+═══════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+const app = () => $('app');
+const esc = t => {
+  if (!t) return '';
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(t));
+  return d.innerHTML;
+};
+const pct = (v, t) => t > 0 ? Math.round((v / t) * 100) : 0;
+
+function setHTML(html) { app().innerHTML = html; }
+function showSpinner(msg = 'A carregar...') {
+  setHTML(`<div class="card" style="text-align:center;padding:50px 30px;">
+    <div class="spinner"></div>
+    <p style="color:var(--muted);margin-top:4px;">${msg}</p>
+  </div>`);
+}
+
+/* ═══════════════════════════════════════
+   POLLING
+═══════════════════════════════════════ */
+function startPoll() {
+  stopPoll();
+  pollTimer = setInterval(async () => {
+    const data = await readBin();
+    if (!data) return;
+
+    if (isAdmin) {
+      const statusChanged = data.status !== appState?.status;
+      const suggChanged   = data.suggestions.length !== appState?.suggestions?.length;
+      const votesChanged  = JSON.stringify(data.votes) !== JSON.stringify(appState?.votes);
+      appState = data;
+      // Re-render fully except when admin is typing prompts (waiting status)
+      if (data.status !== 'waiting' && (statusChanged || votesChanged)) {
+        renderAdmin();
+      } else if (data.status === 'waiting' && suggChanged) {
+        updateSuggPanel(data);
+      }
+    } else {
+      const prev      = appState?.status;
+      const prevRound = appState?.round;
+      appState = data;
+      const roundChanged = data.round !== prevRound;
+      // Re-sync vote state whenever round changes
+      if (roundChanged) { syncVoteState(); }
+      if (data.status !== prev || roundChanged) {
+        renderVoter();
+      } else if (data.status === 'finishing' && !counting) {
+        startCountdown();
+      }
+    }
+  }, 3000);
+}
+
+function stopPoll() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+function stopCount() {
+  if (countTimer) { clearInterval(countTimer); countTimer = null; }
+  counting = false;
+}
+
+/* ═══════════════════════════════════════
+   VIEW: LANDING
+═══════════════════════════════════════ */
+function renderLanding() {
+  stopPoll();
+  stopCount();
+  isAdmin = false;
+
+  setHTML(`
+    <div class="card" style="text-align:center;padding:56px 32px 48px;">
+      <div style="font-size:4.2rem;line-height:1;margin-bottom:20px;animation:float 3s ease-in-out infinite;">🗳️</div>
+      <h2 style="font-family:'Playfair Display',serif;font-size:clamp(1.9rem,5vw,2.7rem);
+                 font-weight:900;color:var(--amber-d);line-height:1.15;margin-bottom:12px;">
+        Vota!<br>Tu tens esse direito.
+      </h2>
+      <p style="color:var(--muted);font-size:1rem;max-width:340px;margin:0 auto 34px;line-height:1.6;">
+        A tua voz importa. Participa na votação e faz a diferença.
+      </p>
+      <button class="btn btn-gold" onclick="enterVoter()"
+        style="font-size:1.1rem;padding:16px 42px;border-radius:14px;letter-spacing:.3px;">
+        ✊ Entrar e Votar
+      </button>
+      <div id="sess-msg" style="margin-top:14px;"></div>
+    </div>
+  `);
+}
+
+function toggleDotsMenu() {
+  const m = $('dots-menu');
+  if (!m) return;
+  m.style.display = m.style.display === 'none' ? 'block' : 'none';
+}
+
+document.addEventListener('click', function(e) {
+  const btn = $('dots-btn');
+  const menu = $('dots-menu');
+  if (!menu || !btn) return;
+  if (!btn.contains(e.target) && !menu.contains(e.target)) {
+    menu.style.display = 'none';
+  }
+});
+
+async function newSession() {
+  const m = $('dots-menu'); if (m) m.style.display = 'none';
+  const msg = $('dots-msg');
+  if (msg) msg.innerHTML = '<div style="padding:8px 14px;font-size:0.83rem;color:#78716c;">⏳ A criar...</div>';
+  localStorage.removeItem('vVoted');
+  localStorage.removeItem('vVotedFor');
+  localStorage.removeItem('vVotedKey');
+  hasVoted = false; votedFor = null; pendingVote = null;
+
+  const ok = await createBin();
+  if (ok) {
+    appState = { ...DEFAULT };
+    if (msg) msg.innerHTML = '<div style="padding:8px 14px;font-size:0.83rem;color:#16a34a;">✅ Sessão criada!</div>';
+    setTimeout(() => { if (msg) msg.innerHTML = ''; }, 2000);
+  } else {
+    if (msg) msg.innerHTML = '<div style="padding:8px 14px;font-size:0.83rem;color:#dc2626;">❌ Erro. Tenta outra vez.</div>';
+  }
+}
+
+/* ═══════════════════════════════════════
+   VIEW: ADMIN LOGIN
+═══════════════════════════════════════ */
+function showAdminLogin() {
+  const m = $('dots-menu'); if (m) m.style.display = 'none';
+  setHTML(`
+    <div class="card" style="max-width:450px;margin:auto;">
+      <p class="card-title">🔐 Login do Administrador</p>
+      <label>O teu nome</label>
+      <input type="text" id="inp-name" placeholder="Nome do administrador" autocomplete="off" />
+      <label>Palavra-passe</label>
+      <input type="password" id="inp-pass" placeholder="••••••••••••" onkeydown="if(event.key==='Enter')doLogin()" />
+      <div id="login-msg" style="min-height:40px;margin-top:6px;"></div>
+      <div class="btn-row">
+        <button class="btn btn-gold" onclick="doLogin()">Entrar →</button>
+        <button class="btn btn-outline" onclick="renderLanding()">Voltar</button>
+      </div>
+    </div>
+  `);
+  setTimeout(() => { const n = $('inp-name'); if (n) n.focus(); }, 50);
+}
+
+async function doLogin() {
+  const name = $('inp-name')?.value.trim();
+  const pass = $('inp-pass')?.value;
+  $('login-msg').innerHTML = '';
+
+  if (!name) {
+    $('login-msg').innerHTML = '<div class="alert alert-err">❌ Escreve o teu nome!</div>';
+    return;
+  }
+  if (pass !== ADMIN_PASS) {
+    $('login-msg').innerHTML = '<div class="alert alert-err">❌ Palavra-passe incorreta!</div>';
+    return;
+  }
+
+  $('login-msg').innerHTML = '<div class="alert alert-info">⏳ A carregar...</div>';
+
+  if (!binId) {
+    const created = await createBin();
+    if (!created) {
+      $('login-msg').innerHTML = '<div class="alert alert-err">❌ Não foi possível criar sessão.</div>';
+      return;
+    }
+  }
+
+  let data = await readBin();
+  if (!data) data = { ...DEFAULT };
+  data.adminName = name;
+  adminName = name;
+  isAdmin = true;
+  appState = data;
+  await writeBin(appState);
+  renderAdmin();
+  startPoll();
+}
+
+/* ═══════════════════════════════════════
+   VIEW: ADMIN PANEL
+═══════════════════════════════════════ */
+function renderAdmin() {
+  if (!appState) return;
+  const { prompts, votes, suggestions, status } = appState;
+  const tot = votes.A + votes.B;
+  const pA = pct(votes.A, tot), pB = pct(votes.B, tot);
+  const name = adminName || appState.adminName;
+
+  const badges = {
+    waiting:   `<span class="badge badge-wait">⏳ À espera</span>`,
+    voting:    `<span class="badge badge-vote">🟢 A votar</span>`,
+    finishing: `<span class="badge badge-end">⏰ A terminar</span>`,
+    finished:  `<span class="badge badge-done">🏁 Terminado</span>`
+  };
+
+  let body = '';
+
+  if (status === 'waiting') {
+    body = `
+      <div style="margin-bottom:4px;">
+        <h3 style="font-size:1rem;font-weight:700;margin-bottom:14px;color:var(--muted);">📝 Define os dois prompts de votação</h3>
+        <label>Opção A</label>
+        <input type="text" id="inp-pA" value="${esc(prompts[0])}" placeholder="Descreve a opção A…" />
+        <label>Opção B</label>
+        <input type="text" id="inp-pB" value="${esc(prompts[1])}" placeholder="Descreve a opção B…" />
+        <div id="prompt-msg" style="min-height:40px;margin-top:6px;"></div>
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="savePrompts()">💾 Guardar Prompts</button>
+          <button class="btn btn-green" id="btn-start" onclick="startVoting()" ${!prompts[0]||!prompts[1]?'disabled':''}>
+            ▶️ Iniciar Votação
+          </button>
+        </div>
+      </div>
+    `;
+  } else if (status === 'voting') {
+    body = `
+      <h3 style="font-size:1rem;font-weight:700;margin-bottom:16px;color:var(--muted);">📊 Resultados em Tempo Real</h3>
+      <div>
+        <div class="result-row">
+          <span style="font-weight:700;">A: ${esc(prompts[0])}</span>
+          <span class="pct-num">${pA}%</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-bar" style="width:${pA}%">${votes.A} voto${votes.A!==1?'s':''}</div></div>
+      </div>
+      <div style="margin-top:14px;">
+        <div class="result-row">
+          <span style="font-weight:700;">B: ${esc(prompts[1])}</span>
+          <span class="pct-num blue">${pB}%</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-bar bar-b" style="width:${pB}%">${votes.B} voto${votes.B!==1?'s':''}</div></div>
+      </div>
+      <p style="color:var(--muted);font-size:0.85rem;margin-top:10px;">Total: <strong>${tot}</strong> voto${tot!==1?'s':''}</p>
+      <div class="btn-row" style="margin-top:20px;">
+        <button class="btn btn-red" onclick="finishVoting()">🏁 Terminar Votação</button>
+      </div>
+    `;
+  } else if (status === 'finishing') {
+    body = `
+      <div class="countdown-screen">
+        <p style="color:var(--muted);margin-bottom:8px;font-size:1rem;">A votação terminou! Resultados em…</p>
+        <div class="countdown-num" id="cntd-admin">5</div>
+        <p class="countdown-label">segundos</p>
+      </div>
+    `;
+  } else if (status === 'finished') {
+    const winner = pA > pB ? `🏆 Vencedor: Opção A — ${esc(prompts[0])}`
+                 : pB > pA ? `🏆 Vencedor: Opção B — ${esc(prompts[1])}`
+                 : '🤝 Empate!';
+    body = `
+      <div class="fade-up">
+        <h3 style="font-size:1rem;font-weight:700;margin-bottom:16px;color:var(--muted);">🏆 Resultados Finais</h3>
+        <div>
+          <div class="result-row">
+            <span style="font-weight:700;">A: ${esc(prompts[0])}</span>
+            <span class="pct-num">${pA}%</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-bar" style="width:${pA}%">${votes.A} voto${votes.A!==1?'s':''}</div></div>
+        </div>
+        <div style="margin-top:14px;">
+          <div class="result-row">
+            <span style="font-weight:700;">B: ${esc(prompts[1])}</span>
+            <span class="pct-num blue">${pB}%</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-bar bar-b" style="width:${pB}%">${votes.B} voto${votes.B!==1?'s':''}</div></div>
+        </div>
+        <p style="color:var(--muted);font-size:0.85rem;margin-top:10px;">Total: <strong>${tot}</strong> voto${tot!==1?'s':''}</p>
+        <div class="winner-banner">${winner}</div>
+        <div class="btn-row" style="margin-top:18px;">
+          <button class="btn btn-gold" onclick="resetVoting()">🔄 Nova Votação</button>
+        </div>
+      </div>
+    `;
+  }
+
+  setHTML(`
+    <div class="card">
+      <div class="admin-top">
+        <div>
+          <div class="admin-name">👑 ${esc(name)}</div>
+          <div class="admin-sub">Administrador</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          ${badges[status] || ''}
+          <button class="btn btn-outline btn-sm" onclick="renderLanding(); stopPoll(); stopCount();">Sair</button>
+        </div>
+      </div>
+      ${body}
+    </div>
+
+    <div class="card" id="sugg-panel">
+      ${renderSuggestionsHTML(appState.suggestions)}
+    </div>
+  `);
+
+  /* Start admin countdown if finishing */
+  if (status === 'finishing') {
+    let n = 5;
+    if (countTimer) clearInterval(countTimer);
+    countTimer = setInterval(() => {
+      n--;
+      const el = $('cntd-admin');
+      if (el) el.textContent = n;
+      if (n <= 0) clearInterval(countTimer);
+    }, 1000);
+  }
+}
+
+function renderSuggestionsHTML(suggestions) {
+  return `
+    <p class="card-title" style="font-size:1.1rem;">
+      💡 Sugestões dos Votantes
+      <span style="color:#d4c4a0;font-size:0.9rem;font-weight:400;margin-left:6px;">(${suggestions.length})</span>
+    </p>
+    ${suggestions.length === 0
+      ? '<p style="color:var(--muted);font-size:0.9rem;">Ainda não há sugestões dos votantes.</p>'
+      : suggestions.map((s, i) => `
+          <div class="sugg-item">
+            <span><strong style="color:var(--amber-d);">#${i + 1}</strong> — ${esc(s.text)}</span>
+            <span class="sugg-time">${new Date(s.time).toLocaleTimeString('pt-PT')}</span>
+          </div>`).join('')
+    }
+    ${suggestions.length > 0
+      ? `<div style="margin-top:12px;">
+           <button class="btn btn-outline btn-sm" onclick="clearSuggs()">🗑️ Limpar Sugestões</button>
+         </div>`
+      : ''}
+  `;
+}
+
+function updateSuggPanel(data) {
+  const panel = $('sugg-panel');
+  if (panel) panel.innerHTML = renderSuggestionsHTML(data.suggestions);
+}
+
+/* ═══════════════════════════════════════
+   VIEW: VOTER
+═══════════════════════════════════════ */
+async function enterVoter() {
+  if (!binId) {
+    setHTML(`
+      <div class="card wait-screen">
+        <div style="font-size:2.5rem;">⚠️</div>
+        <h3 style="margin-top:10px;">Sem sessão ativa</h3>
+        <p style="color:var(--muted);margin-top:8px;">Aguarda que o administrador crie uma sessão.</p>
+        <div class="btn-row" style="justify-content:center;margin-top:20px;">
+          <button class="btn btn-outline" onclick="renderLanding()">Voltar</button>
+        </div>
+      </div>
+    `);
+    return;
+  }
+  showSpinner('A carregar...');
+  appState = await readBin();
+  if (!appState) {
+    setHTML(`<div class="card"><div class="alert alert-err">❌ Erro ao carregar sessão.</div>
+      <button class="btn btn-outline" onclick="renderLanding()" style="margin-top:12px;">Voltar</button></div>`);
+    return;
+  }
+  // Check if vote is valid for THIS bin + round
+  syncVoteState();
+  renderVoter();
+  startPoll();
+}
+
+function syncVoteState() {
+  const currentKey = binId + ':' + (appState.round || 1);
+  const storedKey  = localStorage.getItem('vVotedKey');
+  if (storedKey === currentKey) {
+    hasVoted = !!localStorage.getItem('vVoted');
+    votedFor = localStorage.getItem('vVotedFor');
+  } else {
+    hasVoted = false;
+    votedFor = null;
+    pendingVote = null;
+    localStorage.removeItem('vVoted');
+    localStorage.removeItem('vVotedFor');
+    localStorage.removeItem('vVotedKey');
+  }
+}
+
+function renderVoter() {
+  if (!appState) return;
+  const { prompts, votes, status } = appState;
+  const tot = votes.A + votes.B;
+  const pA = pct(votes.A, tot), pB = pct(votes.B, tot);
+
+  if (status === 'waiting') {
+    stopCount();
+    setHTML(`
+      <div class="card wait-screen">
+        <div class="spinner"></div>
+        <h3>A aguardar o administrador…</h3>
+        <p style="color:var(--muted);margin-top:8px;">A votação ainda não começou. Por favor aguarda.</p>
+        <div class="btn-row" style="justify-content:center;margin-top:22px;">
+          <button class="btn btn-outline" onclick="renderLanding(); stopPoll();">Voltar</button>
+        </div>
+      </div>
+    `);
+    return;
+  }
+
+  if (status === 'finishing') {
+    if (!counting) startCountdown();
+    return;
+  }
+
+  if (status === 'finished') {
+    stopCount();
+    const winner = pA > pB ? `🏆 Vencedor: Opção A — ${esc(prompts[0])}`
+                 : pB > pA ? `🏆 Vencedor: Opção B — ${esc(prompts[1])}`
+                 : '🤝 Empate!';
+    setHTML(`
+      <div class="card fade-up">
+        <p class="card-title" style="text-align:center;">🏆 Resultados da Votação</p>
+        <p style="text-align:center;color:var(--muted);font-size:0.85rem;margin-bottom:20px;">
+          Sessão gerida por <strong>${esc(appState.adminName)}</strong>
+        </p>
+        <div>
+          <div class="result-row">
+            <span style="font-size:1.05rem;font-weight:700;">A: ${esc(prompts[0])}</span>
+            <span class="pct-num">${pA}%</span>
+          </div>
+          <div class="prog-wrap" style="height:42px;">
+            <div class="prog-bar" style="width:${pA}%;font-size:0.95rem;">${votes.A} voto${votes.A!==1?'s':''}</div>
+          </div>
+        </div>
+        <div style="margin-top:16px;">
+          <div class="result-row">
+            <span style="font-size:1.05rem;font-weight:700;">B: ${esc(prompts[1])}</span>
+            <span class="pct-num blue">${pB}%</span>
+          </div>
+          <div class="prog-wrap" style="height:42px;">
+            <div class="prog-bar bar-b" style="width:${pB}%;font-size:0.95rem;">${votes.B} voto${votes.B!==1?'s':''}</div>
+          </div>
+        </div>
+        <p style="color:var(--muted);font-size:0.85rem;margin-top:12px;text-align:center;">
+          Total: <strong>${tot}</strong> voto${tot!==1?'s':''}
+        </p>
+        <div class="winner-banner">${winner}</div>
+      </div>
+    `);
+    return;
+  }
+
+  /* status === 'voting' */
+  if (!prompts[0] || !prompts[1]) {
+    setHTML(`<div class="card wait-screen"><div class="spinner"></div>
+      <p style="color:var(--muted);margin-top:4px;">A aguardar os prompts do administrador…</p></div>`);
+    return;
+  }
+
+  setHTML(`
+    <div class="card" style="text-align:center;padding:22px 28px 18px;
+         background:linear-gradient(135deg,#fffbeb,#fff8d6);border:2px solid #fcd34d;">
+      <div style="font-size:2rem;margin-bottom:6px;">✊</div>
+      <p style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;
+                color:var(--amber-d);line-height:1.2;">Vota! Tu tens esse direito.</p>
+      <p style="color:var(--muted);font-size:0.85rem;margin-top:5px;">
+        Escolhe a opção que representas. A tua voz conta!
+      </p>
+    </div>
+
+    <div class="card">
+      <p class="card-title">🗳️ A tua vez de votar!</p>
+      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:18px;">Clica na opção que preferes e confirma</p>
+      ${hasVoted ? `<div class="alert alert-ok" style="margin-bottom:14px;">✅ Voto registado na <strong>Opção ${votedFor}</strong>!</div>` : ''}
+      <div id="vote-opt-A" class="vote-opt ${hasVoted&&votedFor==='A'?'chosen-a':''} ${hasVoted?'disabled-v':''}"
+           onclick="${hasVoted ? '' : "selectVote('A')"}">
+        <div class="opt-letter">Opção A</div>
+        <div class="opt-text">${esc(prompts[0])}</div>
+      </div>
+      <div class="vs-divider">— ou —</div>
+      <div id="vote-opt-B" class="vote-opt ${hasVoted&&votedFor==='B'?'chosen-b':''} ${hasVoted?'disabled-v':''}"
+           onclick="${hasVoted ? '' : "selectVote('B')"}">
+        <div class="opt-letter">Opção B</div>
+        <div class="opt-text">${esc(prompts[1])}</div>
+      </div>
+      ${!hasVoted ? `
+        <button id="confirm-btn" onclick="doVote()"
+          style="display:none;width:100%;margin-top:18px;padding:16px;border-radius:12px;
+                 background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border:none;
+                 font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;
+                 box-shadow:0 4px 16px rgba(22,163,74,.3);transition:transform .15s,box-shadow .15s;"
+          onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 22px rgba(22,163,74,.45)'"
+          onmouseout="this.style.transform='';this.style.boxShadow='0 4px 16px rgba(22,163,74,.3)'">
+          ✅ Confirmar voto
+        </button>` : ''}
+      <div id="vote-msg" style="min-height:40px;margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <p class="card-title" style="font-size:1.1rem;">💡 Sugere uma ideia ao administrador</p>
+      <label>A tua sugestão</label>
+      <textarea id="sugg-inp" placeholder="Escreve aqui o teu prompt / ideia…"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-gold" onclick="sendSugg()">📨 Enviar Sugestão</button>
+      </div>
+      <div id="sugg-msg" style="min-height:40px;margin-top:6px;"></div>
+    </div>
+  `);
+}
+
+/* ═══════════════════════════════════════
+   COUNTDOWN
+═══════════════════════════════════════ */
+function startCountdown() {
+  if (counting) return;
+  counting = true;
+  let n = 5;
+
+  setHTML(`
+    <div class="card countdown-screen">
+      <p style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--amber-d);font-weight:700;">🏁 A Votação Terminou!</p>
+      <div class="countdown-num" id="cntd">${n}</div>
+      <p class="countdown-label">Os resultados aparecem em instantes…</p>
+    </div>
+  `);
+
+  countTimer = setInterval(async () => {
+    n--;
+    const el = $('cntd');
+    if (el) el.textContent = n;
+    if (n <= 0) {
+      stopCount();
+      // Fetch latest state and render results
+      const data = await readBin();
+      if (data) appState = data;
+      renderVoter();
+    }
+  }, 1000);
+}
+
+/* ═══════════════════════════════════════
+   ADMIN ACTIONS
+═══════════════════════════════════════ */
+async function savePrompts() {
+  const a = $('inp-pA')?.value.trim();
+  const b = $('inp-pB')?.value.trim();
+  const msg = $('prompt-msg');
+  if (!a || !b) {
+    if (msg) msg.innerHTML = '<div class="alert alert-err">❌ Preenche os dois prompts!</div>';
+    return;
+  }
+  appState.prompts = [a, b];
+  const ok = await writeBin(appState);
+  if (ok && msg) {
+    msg.innerHTML = '<div class="alert alert-ok">✅ Prompts guardados!</div>';
+    const btn = $('btn-start');
+    if (btn) btn.removeAttribute('disabled');
+  } else if (msg) {
+    msg.innerHTML = '<div class="alert alert-err">❌ Erro ao guardar.</div>';
+  }
+}
+
+async function startVoting() {
+  const a = $('inp-pA')?.value.trim() || appState.prompts[0];
+  const b = $('inp-pB')?.value.trim() || appState.prompts[1];
+  if (!a || !b) return;
+  appState.prompts = [a, b];
+  appState.status = 'voting';
+  appState.votes = { A: 0, B: 0 };
+  await writeBin(appState);
+  renderAdmin();
+}
+
+async function finishVoting() {
+  if (!confirm('Tens a certeza que queres terminar a votação?')) return;
+  appState.status = 'finishing';
+  appState.finishedAt = Date.now();
+  await writeBin(appState);
+  renderAdmin(); // Shows admin countdown too
+
+  setTimeout(async () => {
+    appState.status = 'finished';
+    await writeBin(appState);
+    renderAdmin();
+  }, 5000);
+}
+
+async function resetVoting() {
+  if (!confirm('Iniciar nova votação? Todos os dados actuais serão apagados.')) return;
+  const name = appState.adminName;
+  const nextRound = (appState.round || 1) + 1;
+  appState = { ...DEFAULT, adminName: name, round: nextRound };
+  localStorage.removeItem('vVoted');
+  localStorage.removeItem('vVotedFor');
+  localStorage.removeItem('vVotedKey');
+  hasVoted = false; votedFor = null; pendingVote = null;
+  await writeBin(appState);
+  stopCount();
+  renderAdmin();
+}
+
+async function clearSuggs() {
+  appState.suggestions = [];
+  await writeBin(appState);
+  updateSuggPanel(appState);
+}
+
+/* ═══════════════════════════════════════
+   VOTER ACTIONS
+═══════════════════════════════════════ */
+function selectVote(opt) {
+  if (hasVoted) return;
+  pendingVote = opt;
+  // Highlight selection and show confirm button
+  ['A','B'].forEach(o => {
+    const el = $('vote-opt-' + o);
+    if (!el) return;
+    el.classList.remove('chosen-a','chosen-b','pending-vote');
+    if (o === opt) el.classList.add(opt === 'A' ? 'chosen-a' : 'chosen-b');
+  });
+  const btn = $('confirm-btn');
+  if (btn) {
+    btn.style.display = 'flex';
+    btn.textContent = `✅ Confirmar voto na Opção ${opt}`;
+  }
+}
+
+async function doVote() {
+  const opt = pendingVote;
+  if (!opt || hasVoted) return;
+  const msg = $('vote-msg');
+  if (msg) msg.innerHTML = '<div class="alert alert-info">⏳ A registar o teu voto…</div>';
+
+  const latest = await readBin();
+  if (!latest || latest.status !== 'voting') {
+    if (msg) msg.innerHTML = '<div class="alert alert-err">❌ A votação já não está ativa.</div>';
+    return;
+  }
+  latest.votes[opt]++;
+  const ok = await writeBin(latest);
+  if (ok) {
+    hasVoted = true; votedFor = opt;
+    const voteKey = binId + ':' + (latest.round || 1);
+    localStorage.setItem('vVoted', '1');
+    localStorage.setItem('vVotedFor', opt);
+    localStorage.setItem('vVotedKey', voteKey);
+    appState = latest;
+    pendingVote = null;
+    renderVoter();
+  } else {
+    if (msg) msg.innerHTML = '<div class="alert alert-err">❌ Erro ao registar voto. Tenta de novo.</div>';
+  }
+}
+
+async function sendSugg() {
+  const inp = $('sugg-inp');
+  const msg = $('sugg-msg');
+  const text = inp?.value.trim();
+  if (!text) {
+    if (msg) msg.innerHTML = '<div class="alert alert-err">❌ Escreve a tua sugestão primeiro!</div>';
+    return;
+  }
+  if (msg) msg.innerHTML = '<div class="alert alert-info">⏳ A enviar…</div>';
+  const latest = await readBin();
+  if (!latest) {
+    if (msg) msg.innerHTML = '<div class="alert alert-err">❌ Erro de ligação.</div>';
+    return;
+  }
+  latest.suggestions.push({ text, time: Date.now() });
+  const ok = await writeBin(latest);
+  if (ok) {
+    if (inp) inp.value = '';
+    if (msg) msg.innerHTML = '<div class="alert alert-ok">✅ Sugestão enviada com sucesso!</div>';
+    appState = latest;
+    setTimeout(() => { const m = $('sugg-msg'); if (m) m.innerHTML = ''; }, 3500);
+  } else {
+    if (msg) msg.innerHTML = '<div class="alert alert-err">❌ Erro ao enviar sugestão.</div>';
+  }
+}
+
+/* ═══════════════════════════════════════
+   BOOT
+═══════════════════════════════════════ */
+renderLanding();
+</script>
+</body>
+</html>
